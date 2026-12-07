@@ -14,19 +14,24 @@ fn main() {
     for (row_num, row) in grid.iter().enumerate() {
         for (col_num, pos) in row.iter().enumerate() {
             if *pos {
-                let max_distance = (x_dim - col_num).min(y_dim - row_num);
-                cnt += count_squares_from(&grid, max_distance, row_num, col_num);
+                cnt += count_squares_from(&grid, row_num, col_num, x_dim, y_dim);
             }
         }
     }
     println!("{cnt}");
 }
 
-fn count_squares_from(grid: &Vec<Vec<bool>>, max_distance: usize, row: usize, col: usize) -> u32 {
+fn count_squares_from(grid: &Vec<Vec<bool>>, row: usize, col: usize, x_dim: usize, y_dim: usize) -> u32 {
     let mut cnt = 0;
-    for distance in 1..max_distance {
-        if grid[row+distance][col] && grid[row][col+distance] && grid[row+distance][col+distance] {
-            cnt += 1;
+
+    for x in 1..(x_dim-col) {
+        for y in 0..=col {
+            if col >= y 
+                && *grid.get(row+y).and_then(|r| r.get(col+x)).unwrap_or(&false)
+                && *grid.get(row+x+y).and_then(|r| r.get(col+x-y)).unwrap_or(&false)
+                && *grid.get(row+x).and_then(|r| r.get(col-y)).unwrap_or(&false) {
+                    cnt += 1;
+            }
         }
     }
     cnt
