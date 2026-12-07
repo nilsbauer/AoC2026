@@ -18,7 +18,7 @@ fn main() {
             first_cnt = count;
             continue;
         }
-        if count > first_cnt {
+        if count < first_cnt {
             third = second;
             third_cnt = second_cnt;
             second = first;
@@ -32,7 +32,7 @@ fn main() {
             second_cnt = count;
             continue;
         }
-        if count > second_cnt {
+        if count < second_cnt {
             third = second;
             third_cnt = second_cnt;
             second = Some(num);
@@ -44,7 +44,7 @@ fn main() {
             third_cnt = count;
             continue;
         }
-        if count > third_cnt {
+        if count < third_cnt {
             third = Some(num);
             third_cnt = count;
             continue;
