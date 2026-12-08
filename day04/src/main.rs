@@ -2,12 +2,8 @@ use std::fs;
 
 
 fn main() {
-    let input = fs::read_to_string("input").unwrap();
-    let mut cnt = 0;
-    for line in input.lines() {
-        cnt += find_instr_num(line);
-    }
-    println!("{cnt}");
+    let input = fs::read_to_string("input").unwrap().replace(&['\r', '\n'], "");
+    println!("{}", find_instr_num(&input));
 }
 
 fn find_instr_num(barcode: &str) -> usize {
