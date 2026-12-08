@@ -40,21 +40,49 @@ fn main() {
     let mut current_row : Vec<u32> = Vec::new();
     let mut second_last_row : Vec<u32> = Vec::new();
 
-    for row_num in 1..=middle {
-        for i in 1..=dimension-2*row_num {
-            current_row.push(
-                *connections[&last_row[i]]
+    let (mut a, mut b, mut c, mut target) = (None, None, None, None);
+
+    for row_num in 1..dimension {
+        for i in 0..dimension {
+            let point = *connections[&last_row[i]]
                 .iter()
                 .find(|p| !current_row.contains(p)
                     && !last_row.contains(p)
                     && !second_last_row.contains(p)
                     && connections[p].iter().all(|c| *c == last_row[i] || !last_row.contains(c)))
-                .unwrap()
-            );
+                .unwrap();
+            if point == 1 {
+                a = Some((row_num, i));
+            }
+            if point == 2 {
+                b = Some((row_num, i));
+            }
+            if point == 3 {
+                c = Some((row_num, i));
+            }
+            if point == 2026 {
+                target = Some((row_num, i));
+            }
+            if a.is_some() && b.is_some() && c.is_some() && target.is_some() {
+                break;
+            }
+            current_row.push(point);
+        }
+        if a.is_some() && b.is_some() && c.is_some() && target.is_some() {
+            break;
         }
         second_last_row = last_row;
         last_row = current_row;
         current_row = Vec::new();
     }
-    println!("{:?}", last_row);
+
+    let (a_x, a_y) = a.unwrap();
+    let (b_x, b_y) = b.unwrap();
+    let (c_x, c_y) = c.unwrap();
+    let (target_x, target_y) = target.unwrap();
+
+    println!("1: {a_x}, {a_y}");
+    println!("2: {b_x}, {b_y}");
+    println!("3: {c_x}, {c_y}");
+    println!("2026: {target_x}, {target_y}");
 }
