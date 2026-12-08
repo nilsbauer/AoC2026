@@ -14,32 +14,21 @@ fn main() {
     let mut possible = BTreeSet::new();
     possible.insert(0);
 
-    //first button press
-    let mut after = possible.clone();
-    for instr in &instructions {
-        for base in &possible {
-            after.insert(instr.apply_to(base));
+    loop {
+        let mut after = possible.clone();
+        for instr in &instructions {
+            for base in &possible {
+                let next = instr.apply_to(base);
+                if next < 10_000 {
+                    after.insert(next);
+                }
+            }
         }
-    }
-    possible = after;
-
-    //second button press
-    let mut after = possible.clone();
-    for instr in &instructions {
-        for base in &possible {
-            after.insert(instr.apply_to(base));
+        if possible.len() >= after.len() {
+            break;
         }
+        possible = after;
     }
-    possible = after;
-
-    //third button press
-    let mut after = possible.clone();
-    for instr in &instructions {
-        for base in &possible {
-            after.insert(instr.apply_to(base));
-        }
-    }
-    possible = after;
 
     println!("{}", possible.iter().fold(0, |acc, x| acc + x));
 }
