@@ -1,38 +1,21 @@
 use std::collections::HashMap;
+use std::collections::HashSet;
 use std::str::FromStr;
 use std::sync::LazyLock;
 
 use regex::Regex;
 
-#[derive(Debug)]
+#[derive(Debug,PartialEq,Eq,Hash)]
 pub struct Instruction {
     pub name: String,
     location: Location,
 }
 
-#[derive(Debug)]
+#[derive(Debug,PartialEq,Eq,Hash)]
 pub enum Location {
     Coordinate(u32, u32),
     Offset(String, i32, i32),
     Between(String, String),
-}
-
-impl Instruction {
-    pub fn calculate(&self, list: &HashMap<String, Instruction>) -> (u32, u32) {
-        use crate::instructions::Location::*;
-        match &self.location {
-            Coordinate(x, y) => (*x, *y),
-            Offset(name, x_offset, y_offset) => {
-                let (x, y) = list[name].calculate(list);
-                (x.checked_add_signed(*x_offset).unwrap(), y.checked_add_signed(*y_offset).unwrap())
-            },
-            Between(a, b) => {
-                let (a_x, a_y) = list[a].calculate(list);
-                let (b_x, b_y) = list[b].calculate(list);
-                ((a_x + b_x) / 2, (a_y + b_y) / 2)
-            },
-        }
-    }
 }
 
 #[derive(Debug)]
