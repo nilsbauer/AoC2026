@@ -5,13 +5,13 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-#[derive(Debug,PartialEq,Eq,Hash)]
+#[derive(Debug,PartialEq,Eq,Hash,Clone)]
 pub struct Instruction {
     pub name: String,
-    location: Location,
+    pub location: Location,
 }
 
-#[derive(Debug,PartialEq,Eq,Hash)]
+#[derive(Debug,PartialEq,Eq,Hash,Clone)]
 pub enum Location {
     Coordinate(u32, u32),
     Offset(String, i32, i32),

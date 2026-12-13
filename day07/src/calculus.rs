@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use num_rational::Rational32;
 use crate::Instruction;
 use crate::instructions::Location;
@@ -9,9 +10,23 @@ pub struct Calculus {
 }
 
 impl Calculus {
+    pub fn print_rows(&self) {
+        println!("rows:");
+        for row in &self.rows {
+            println!("{}", row.iter().map(|c| format!("{c:4}")).collect::<Vec<_>>().join(" "));
+        }
+    }
+
+    pub fn print_echolon_rows(&self) {
+        println!("echolon rows:");
+        for row in &self.echolon_rows {
+            println!("{}", row.iter().map(|c| format!("{c:4}")).collect::<Vec<_>>().join(" "));
+        }
+    }
+
     pub fn from_instructions(instructions: Vec<Instruction>, x: bool) -> Calculus {
-        let vars = Self::create_vars(instructions);
-        let rows = Self::create_rows(instructions, vars, x);
+        let vars = Self::create_vars(&instructions);
+        let rows = Self::create_rows(&instructions, &vars, x);
         Calculus {
             vars,
             rows,
@@ -21,12 +36,13 @@ impl Calculus {
 
     pub fn solve_for(&mut self, target: &str) -> Option<Rational32> {
         self.make_echolon_rows();
+        self.print_echolon_rows();
         self.reduce(target)
     }
 
     fn make_echolon_rows(&mut self) {
         while let Some(row) = self.rows.pop() {
-            let factor = row.iter().find(|col| col != 0).map(|f| Rational32::new(1, f));
+            let factor = row.iter().find(|col| **col != 0.into()).map(|f| f.recip());
             if let Some(factor) = factor {
                 let row = row.iter().map(|c| c * factor).collect();
                 self.echolon_rows.push(row);
@@ -38,25 +54,27 @@ impl Calculus {
     }
     
     fn reduce(&mut self, target: &str) -> Option<Rational32> {
-        let target_col = Self::get_var_index(target, self.vars).unwrap();
+        let target_col = Self::get_var_index(target, &self.vars).unwrap();
         while let Some(row) = self.echolon_rows.pop() {
             if row.iter()
                 .enumerate()
                 .all(|(idx, c)|
-                    idx == target_col && c == 1
-                    || idx != target_col && c == 0
+                    idx == target_col && *c == 1.into()
+                    || idx != target_col && *c == 0.into()
                     || idx == self.vars.len()) {
-                return Some(row.last());
+                return row.last().copied();
             }
-            let significant_col = row.iter().enumerate().find(|(_, c)| c != 0).map(|(idx, _)| idx);
-            if Some(significant_col) = significant_col {
-                if row[significant_col] != 1 {
+            let significant_col = row.iter().enumerate().find(|(_, c)| **c != 0.into()).map(|(idx, _)| idx);
+            if let Some(significant_col) = significant_col {
+                if row[significant_col] != 1.into() {
                     panic!("reduced constant is {} for some reason", row[significant_col]);
                 }
                 let value = row[self.vars.len()];
-                for reduceable_row in self.echolon_rows {
+                for reduceable_row in &mut self.echolon_rows {
                     let factor = reduceable_row[significant_col];
-                    reduceable_row[self.vars.len()] -= factor * value;
+                    for (r, p) in reduceable_row.iter_mut().zip(&row) {
+                        *r -= factor * p;
+                    }
                 }
             }
         }
@@ -64,46 +82,57 @@ impl Calculus {
     }
 
     fn create_vars(instructions: &Vec<Instruction>) -> Vec<String> {
-        let mut vars = instructions.iter()
-            .map(|i| i.name.clone())
-            .collect::<Vec<_>>();
+        let mut vars = Vec::new();
+        for instr in instructions {
+            vars.push(instr.name.clone());
+            match instr.location {
+                Location::Coordinate(_,_) => (),
+                Location::Offset(ref a, _, _) => {
+                    vars.push(a.clone());
+                },
+                Location::Between(ref a, ref b) => {
+                    vars.push(a.clone());
+                    vars.push(b.clone());
+                }
+            };
+        }
         vars.sort();
         vars.dedup();
         vars
     }
 
     fn create_rows(instructions: &Vec<Instruction>, vars: &Vec<String>, is_x: bool) -> Vec<Vec<Rational32>> {
-        let ret = Vec::new();
+        let mut ret = Vec::new();
         let rowlen = vars.len() + 1;
         let constant = vars.len();
         for instr in instructions {
-            let row = vec![0; rowlen];
+            let mut row = vec![Rational32::from_integer(0); rowlen];
             match instr.location {
                 Location::Coordinate(x, y) => {
-                    let var_idx = get_var_index(instr.name, &vars).unwrap();
-                    row[var_idx] = 1;
+                    let var_idx = Self::get_var_index(&instr.name, &vars).unwrap();
+                    row[var_idx] = 1.into();
                     if is_x {
-                        row[vars.len()] = x;
+                        row[vars.len()] = i32::try_from(x).unwrap().into();
                     } else {
-                        row[vars.len()] = y;
+                        row[vars.len()] = i32::try_from(y).unwrap().into();
                     }
                 },
-                Location::Offset(a, x, y) => {
-                    let var_idx = get_var_index(instr.name, &vars).unwrap();
-                    let a_idx = get_var_index(a, &vars).unwrap();
-                    row[var_idx] = 1;
-                    row[a_idx] = -1;
+                Location::Offset(ref a, x, y) => {
+                    let var_idx = Self::get_var_index(&instr.name, &vars).unwrap();
+                    let a_idx = Self::get_var_index(&a, &vars).unwrap();
+                    row[var_idx] = 1.into();
+                    row[a_idx] = Rational32::from_integer(-1);
                     if is_x {
-                        row[constant] = x;
+                        row[constant] = x.try_into().unwrap();
                     } else {
-                        row[constant] = y;
+                        row[constant] = y.try_into().unwrap();
                     }
                 },
-                Location::Between(a, b) => {
-                    let var_idx = get_var_index(instr.name, &vars).unwrap();
-                    let a_idx = get_var_index(a, &vars).unwrap();
-                    let b_idx = get_var_index(b, &vars).unwrap();
-                    row[var_idx] = 1;
+                Location::Between(ref a, ref b) => {
+                    let var_idx = Self::get_var_index(&instr.name, &vars).unwrap();
+                    let a_idx = Self::get_var_index(&a, &vars).unwrap();
+                    let b_idx = Self::get_var_index(&b, &vars).unwrap();
+                    row[var_idx] = 1.into();
                     row[a_idx] = Rational32::new(-1, 2);
                     row[b_idx] = Rational32::new(-1, 2);
                 }
@@ -114,6 +143,6 @@ impl Calculus {
     }
 
     fn get_var_index(var: &str, vars: &Vec<String>) -> Option<usize> {
-        vars.iter().enumerate().find(|(_i, v)| v == var).map(|(i, _v)| i)
+        vars.iter().enumerate().find(|(_i, v)| *v == var).map(|(i, _v)| i)
     }
 }
